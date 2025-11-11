@@ -1,0 +1,62 @@
+# templates/statefulset/structsd.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: structsd
+  namespace: {{ .Release.Namespace }}
+spec:
+  serviceName: structsd
+  replicas: 1
+  selector:
+    matchLabels:
+      app: structsd
+  template:
+    metadata:
+      labels:
+        app: structsd
+    spec:
+      initContainers:
+      - name: wait-for-network-config
+        image: busybox
+        command: ['sh', '-c', 'sleep 10']
+      containers:
+      - name: structsd
+        image: structs/structsd:latest
+        ports:
+        - containerPort: 26656
+          protocol: TCP
+          name: p2p
+        - containerPort: 26657
+          protocol: TCP
+          name: rpc
+        - containerPort: 1317
+          protocol: TCP
+          name: api
+        env:
+        - name: STRUCTS_MONIKER
+          value: {{ .Values.structsd.moniker | quote }}
+        - name: STRUCTS_NETWORK_VERSION
+          value: {{ .Values.structsd.networkVersion | quote }}
+        - name: STRUCTS_CHAIN_ID
+          value: {{ .Values.structsd.chainId | quote }}
+        volumeMounts:
+        - name: chaindata
+          mountPath: /root/.structs
+        livenessProbe:
+          exec:
+            command: ["bash", "/root/scripts/health-check-sync-state.sh"]
+          initialDelaySeconds: 172800  # 48h
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 5
+        readinessProbe:
+          exec:
+            command: ["bash", "/root/scripts/health-check-sync-state.sh"]
+          initialDelaySeconds: 60  # 48h
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 5
+      volumes:
+      - name: chaindata
+        persistentVolumeClaim:
+          claimName: chaindata

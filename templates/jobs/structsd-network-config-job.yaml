@@ -1,0 +1,39 @@
+# templates/jobs/structsd-network-config-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: structsd-network-config
+  namespace: {{ .Release.Namespace }}
+spec:
+  template:
+    spec:
+      containers:
+      - name: structsd-network-config
+        image: structs/structsd:latest
+        command: ["bash", "/root/scripts/network-config.sh"]
+        env:
+        - name: STRUCTS_MONIKER
+          value: {{ .Values.structsd.moniker | quote }}
+        - name: STRUCTS_NETWORK_VERSION
+          value: {{ .Values.structsd.networkVersion | quote }}
+        - name: STRUCTS_CHAIN_ID
+          value: {{ .Values.structsd.chainId | quote }}
+        volumeMounts:
+        - name: chaindata
+          mountPath: /root/.structs
+        - name: chainshare
+          mountPath: /root/reactor_share
+        - name: chainbackup
+          mountPath: /root/reactor_backup
+      volumes:
+      - name: chaindata
+        persistentVolumeClaim:
+          claimName: chaindata
+      - name: chainshare
+        persistentVolumeClaim:
+          claimName: chainshare
+      - name: chainbackup
+        persistentVolumeClaim:
+          claimName: chainbackup
+      restartPolicy: Never
+  backoffLimit: 3

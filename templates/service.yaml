@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "structsd.fullname" . }}
+  labels:
+    {{- include "structsd.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+    - port: 26656
+      name: p2p
+      protocol: TCP
+      targetPort: 26656
+    - port: 26657
+      name: rpc
+      protocol: TCP
+      targetPort: 26657
+    - port: 1317
+      name: api
+      protocol: TCP
+      targetPort: 1317
+
+  selector:
+    {{- include "structsd.selectorLabels" . | nindent 4 }}

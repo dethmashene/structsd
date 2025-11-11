@@ -1,0 +1,50 @@
+# templates/jobs/structsd-reactor-create-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: structsd-reactor-create
+  namespace: {{ .Release.Namespace }}
+spec:
+  template:
+    spec:
+      containers:
+      - name: structsd-reactor-create
+        image: structs/structsd:latest
+        command: ["bash", "/root/scripts/reactor-create.sh"]
+        env:
+        - name: STRUCTS_MONIKER
+          value: {{ .Values.structsd.moniker | quote }}
+        - name: STRUCTS_NETWORK_VERSION
+          value: {{ .Values.structsd.networkVersion | quote }}
+        - name: STRUCTS_CHAIN_ID
+          value: {{ .Values.structsd.chainId | quote }}
+        - name: STRUCTS_GUILD_MNEMONIC
+          valueFrom:
+            secretKeyRef:
+              name: structsd-secrets
+              key: guild-mnemonic
+        - name: STRUCTS_VALIDATOR_INITIAL_STAKING_AMOUNT
+          value: {{ .Values.structsd.validator.initialStakingAmount | quote }}
+        - name: STRUCTS_VALIDATOR_IDENTITY
+          value: {{ .Values.structsd.validator.identity | quote }}
+        - name: STRUCTS_GUILD_WEBSITE
+          value: {{ .Values.structsd.validator.guildWebsite | quote }}
+        - name: STRUCTS_GUILD_CONTACT
+          value: {{ .Values.structsd.validator.guildContact | quote }}
+        - name: STRUCTS_VALIDATOR_COMMISSION_RATE
+          value: {{ .Values.structsd.validator.commissionRate | quote }}
+        - name: STRUCTS_VALIDATOR_MAX_RATE
+          value: {{ .Values.structsd.validator.maxRate | quote }}
+        - name: STRUCTS_VALIDATOR_MAX_CHANGE_RATE
+          value: {{ .Values.structsd.validator.maxChangeRate | quote }}
+        - name: STRUCTS_VALIDATOR_MIN_SELF_DELEGATION
+          value: {{ .Values.structsd.validator.minSelfDelegation | quote }}
+        volumeMounts:
+        - name: chainshare
+          mountPath: /root/reactor_share
+      volumes:
+      - name: chainshare
+        persistentVolumeClaim:
+          claimName: chainshare
+      restartPolicy: Never
+  backoffLimit: 3
